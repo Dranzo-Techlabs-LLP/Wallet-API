@@ -30,6 +30,13 @@ export class DeactivateAccountDto {
     @MaxLength(8192)
     appleIdToken?: string;
 
+    /** With appleIdToken: the one-time code used to revoke the app's Apple sign-in. */
+    @IsString()
+    @IsOptional()
+    @MinLength(1)
+    @MaxLength(2048)
+    appleAuthorizationCode?: string;
+
     /** Also erase message content on the homeserver, not just disable the account. */
     @IsBoolean()
     @IsOptional()

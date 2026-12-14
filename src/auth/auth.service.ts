@@ -25,6 +25,8 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { MailService } from './mail.service';
 import { GoogleTokenVerifier } from './google-token-verifier';
 import { AppleTokenVerifier } from './apple-token-verifier';
+import { AppleTokenRevoker } from './apple-token-revoker';
+import { AccountEraser } from './account-eraser.service';
 import { AppleLoginDto } from './dto/apple-login.dto';
 
 const scryptAsync: any = promisify(scrypt);
@@ -107,6 +109,8 @@ export class AuthService implements OnApplicationBootstrap {
         private readonly mailService: MailService,
         private readonly config: ConfigService,
         private readonly appleTokenVerifier: AppleTokenVerifier,
+        private readonly appleTokenRevoker: AppleTokenRevoker,
+        private readonly accountEraser: AccountEraser,
     ) {
         this.resetCodePepper =
             this.config.get<string>('PASSWORD_RESET_SECRET') ||
@@ -387,7 +391,7 @@ export class AuthService implements OnApplicationBootstrap {
     }
 
     /**
-     * Permanently deactivate an account.
+     * Permanently delete an account and its personal data (see AccountEraser for what is kept).
      *
      * Re-authentication is REQUIRED and is the only authorisation: the caller
      * proves ownership with the Clariva password, or - for Google accounts,
@@ -441,8 +445,11 @@ export class AuthService implements OnApplicationBootstrap {
             await this.matrixService.deactivateAccount(user.matrixUserId, dto.eraseData ?? false);
         }
 
-        await this.usersRepository.delete({ id: user.id });
-        this.logger.log(`Deactivated Clariva account ${user.id} (${user.matrixUserId})`);
+        await this.accountEraser.erase(user);
+        if (dto.appleAuthorizationCode) {
+            await this.appleTokenRevoker.revoke(dto.appleAuthorizationCode);
+        }
+        this.logger.log(`Deleted Clariva account ${user.id} (${user.matrixUserId})`);
         return { deactivated: true };
     }
 

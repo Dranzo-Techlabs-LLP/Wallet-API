@@ -108,7 +108,7 @@ export class AuthController {
     }
 
     /**
-     * Permanently deactivate an account.
+     * Permanently delete an account and its personal data.
      *
      * Deliberately NOT behind JwtAuthGuard: the body carries the proof of
      * ownership (password, or a Google ID token verified against the account's

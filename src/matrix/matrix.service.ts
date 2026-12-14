@@ -515,6 +515,24 @@ export class MatrixService {
         this.logger.log(`Deactivated Matrix account ${matrixUserId} (erase=${erase})`);
     }
 
+    /** The joined members of a room, from the Synapse admin API. Null when that API is unavailable. */
+    async joinedMembers(roomId: string): Promise<string[] | null> {
+        if (!this.adminToken || !this.homeserverUrl) return null;
+        const res = await this.call('GET', `/_synapse/admin/v1/rooms/${encodeURIComponent(roomId)}/members`, undefined, {
+            Authorization: `Bearer ${this.adminToken}`,
+        });
+        return res.status === 200 && Array.isArray(res.body?.members) ? res.body.members : null;
+    }
+
+    /** A user's display name, or null. */
+    async displayName(matrixUserId: string): Promise<string | null> {
+        if (!this.adminToken || !this.homeserverUrl) return null;
+        const res = await this.call('GET', `/_synapse/admin/v2/users/${encodeURIComponent(matrixUserId)}`, undefined, {
+            Authorization: `Bearer ${this.adminToken}`,
+        });
+        return res.status === 200 && typeof res.body?.displayname === 'string' ? res.body.displayname : null;
+    }
+
     private isUserInUse(error: any): boolean {
         const code = error?.matrixErrcode;
         return code === 'M_USER_IN_USE' || /already taken|in use/i.test(error?.message || '');

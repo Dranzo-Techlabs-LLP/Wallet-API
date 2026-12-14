@@ -27,8 +27,17 @@ export class CallsService implements OnApplicationBootstrap {
                     updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
                 )`
             );
+            await this.connection.query(
+                `CREATE TABLE IF NOT EXISTS voip_tokens (
+                    token VARCHAR(200) NOT NULL PRIMARY KEY,
+                    matrixUserId VARCHAR(255) NOT NULL,
+                    environment VARCHAR(16) NOT NULL DEFAULT 'production',
+                    updatedAt DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+                    KEY idx_voip_tokens_user (matrixUserId)
+                )`
+            );
         } catch (e) {
-            this.logger.error(`Could not ensure call_intents table exists: ${e.message}`);
+            this.logger.error(`Could not ensure call_intents / voip_tokens tables exist: ${e.message}`);
         }
     }
 

@@ -21,6 +21,7 @@ import { MatrixModule } from './matrix/matrix.module';
 import { AuthModule } from './auth/auth.module';
 import { PasswordReset } from './auth/password-reset.entity';
 import { CallIntent } from './calls/call-intent.entity';
+import { VoipToken } from './calls/voip-token.entity';
 import { CallsModule } from './calls/calls.module';
 import { DbIndexesService } from './common/db-indexes.service';
 
@@ -48,7 +49,7 @@ import { DbIndexesService } from './common/db-indexes.service';
                 username: configService.get<string>('DB_USER'),
                 password: configService.get<string>('DB_PASSWORD'),
                 database: configService.get<string>('DB_NAME'),
-                entities: [User, Expert, BankDetail, Session, Transaction, PendingHold, RefundRequest, PasswordReset, CallIntent],
+                entities: [User, Expert, BankDetail, Session, Transaction, PendingHold, RefundRequest, PasswordReset, CallIntent, VoipToken],
                 synchronize: false,
                 // Log only problems. `logging: true` wrote EVERY query (with full column lists)
                 // synchronously to the PM2 log on every request — measurable latency on hot

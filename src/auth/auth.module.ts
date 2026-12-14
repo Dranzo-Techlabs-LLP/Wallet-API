@@ -10,6 +10,8 @@ import { AuthController } from './auth.controller';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { GoogleTokenVerifier } from './google-token-verifier';
 import { AppleTokenVerifier } from './apple-token-verifier';
+import { AppleTokenRevoker } from './apple-token-revoker';
+import { AccountEraser } from './account-eraser.service';
 import { MailService } from './mail.service';
 
 @Module({
@@ -37,7 +39,7 @@ import { MailService } from './mail.service';
         }),
     ],
     controllers: [AuthController],
-    providers: [AuthService, JwtAuthGuard, GoogleTokenVerifier, AppleTokenVerifier, MailService],
+    providers: [AuthService, JwtAuthGuard, GoogleTokenVerifier, AppleTokenVerifier, AppleTokenRevoker, AccountEraser, MailService],
     // JwtModule too: a guard named in another module's @UseGuards is built in
     // THAT module, so it needs JwtService there.
     exports: [AuthService, JwtAuthGuard, JwtModule],

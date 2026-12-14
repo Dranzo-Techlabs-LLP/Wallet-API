@@ -76,7 +76,7 @@ describe('Sign in with Apple', () => {
             const config = { get: (key: string) => (key === 'JWT_SECRET' ? 'secret' : undefined) };
             auth = new AuthService(
                 users, {} as any, { signAsync: async () => 'jwt' } as any, {} as any,
-                {} as any, {} as any, config as any, verifier,
+                {} as any, {} as any, config as any, verifier, {} as any, {} as any,
             );
         });
 

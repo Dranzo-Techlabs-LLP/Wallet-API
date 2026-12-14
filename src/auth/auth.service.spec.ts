@@ -7,6 +7,8 @@ import { MatrixService, matrixUsernameTakenException } from '../matrix/matrix.se
 import { AuthService } from './auth.service';
 import { GoogleTokenVerifier } from './google-token-verifier';
 import { AppleTokenVerifier } from './apple-token-verifier';
+import { AppleTokenRevoker } from './apple-token-revoker';
+import { AccountEraser } from './account-eraser.service';
 import { MailService } from './mail.service';
 import { PasswordReset } from './password-reset.entity';
 import { ConfigService } from '@nestjs/config';
@@ -60,6 +62,8 @@ async function build(repo: any, matrixEnabled = true) {
             name: 'Google User',
         })),
     };
+    const apple = { verify: jest.fn(async () => ({ sub: 'apple-sub', email: 'gmail-user@example.com', isPrivateEmail: false })) };
+    const appleRevoker = { revoke: jest.fn(async () => true) };
     const module: TestingModule = await Test.createTestingModule({
         providers: [
             AuthService,
@@ -67,13 +71,15 @@ async function build(repo: any, matrixEnabled = true) {
             { provide: JwtService, useValue: { signAsync: async () => 'jwt.token.here' } },
             { provide: MatrixService, useValue: matrix },
             { provide: GoogleTokenVerifier, useValue: google },
-            { provide: AppleTokenVerifier, useValue: { verify: jest.fn() } },
+            { provide: AppleTokenVerifier, useValue: apple },
+            { provide: AppleTokenRevoker, useValue: appleRevoker },
+            { provide: AccountEraser, useValue: { erase: (user: any) => repo.delete({ id: user.id }) } },
             { provide: getRepositoryToken(PasswordReset), useValue: makeRepo() },
             { provide: MailService, useValue: { sendPasswordResetCode: jest.fn() } },
             { provide: ConfigService, useValue: { get: () => 'test-secret' } },
         ],
     }).compile();
-    return { service: module.get<AuthService>(AuthService), matrix, google };
+    return { service: module.get<AuthService>(AuthService), matrix, google, appleRevoker };
 }
 
 describe('AuthService', () => {
@@ -553,6 +559,29 @@ describe('AuthService', () => {
             expect(res.deactivated).toBe(true);
             expect(matrix.deactivateAccount).toHaveBeenCalledWith('@gmail-user:clarivahub.com', false);
             expect(repo.rows).toHaveLength(0);
+        });
+
+        it('revokes Sign in with Apple when the account is deleted with it', async () => {
+            const repo = makeRepo();
+            const { service, appleRevoker } = await build(repo);
+            await service.loginWithGoogle({ idToken: 'tok', isConsultant: 0 } as any);
+
+            await service.deactivateAccount({
+                matrixUserId: '@gmail-user:clarivahub.com', appleIdToken: 'fresh-apple-token', appleAuthorizationCode: 'code-1',
+            } as any);
+
+            expect(appleRevoker.revoke).toHaveBeenCalledWith('code-1');
+            expect(repo.rows).toHaveLength(0);
+        });
+
+        it('revokes nothing when the proof of ownership is rejected', async () => {
+            const { service, appleRevoker } = await withEmailAccount();
+
+            await expect(service.deactivateAccount({
+                matrixUserId: MXID, password: 'nope', appleAuthorizationCode: 'code-1',
+            } as any)).rejects.toBeInstanceOf(UnauthorizedException);
+
+            expect(appleRevoker.revoke).not.toHaveBeenCalled();
         });
 
         // The token must belong to THIS account, not merely be valid.
