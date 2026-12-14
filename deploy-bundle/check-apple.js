@@ -26,7 +26,7 @@ function apns(host) {
   });
 }
 function siwa() {
-  const clientId = env.APPLE_CLIENT_ID || env.APPLE_BUNDLE_ID || 'com.dranzo.clariva';
+  const clientId = (env.APPLE_CLIENT_IDS || 'com.dranzo.clariva').split(',')[0].trim();
   const now = Math.floor(Date.now() / 1000);
   const secret = appleJwt(env.APPLE_KEY_ID, (env.APPLE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
     { iss: env.APPLE_TEAM_ID, iat: now, exp: now + 300, aud: 'https://appleid.apple.com', sub: clientId });
