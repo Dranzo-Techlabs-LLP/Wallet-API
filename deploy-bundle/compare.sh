@@ -1,12 +1,14 @@
 #!/bin/bash
-# Compares the live app's copies of the files this deploy replaces with GitHub main (55a1fb3),
-# which these changes were made on. Any difference is a server-only change that must be kept.
+# Compares the live app's src with GitHub main (55a1fb3). Prints only differences.
 APP=${APP:-$HOME/public_html}
 cd "$(dirname "$0")"
 for f in $(cd base && find . -type f | sed 's|^\./||' | sort); do
-  if diff -q --strip-trailing-cr "$APP/$f" "base/$f" >/dev/null; then
-    echo "SAME    $f"
-  else
-    echo "DIFFERS $f ($(diff --strip-trailing-cr "$APP/$f" "base/$f" | grep -c '^[<>]') lines)"
+  if [ ! -e "$APP/$f" ]; then echo "MISSING $f"
+  elif ! diff -q --strip-trailing-cr "$APP/$f" "base/$f" >/dev/null; then
+    echo "DIFFERS $f ($(diff --strip-trailing-cr "$APP/$f" "base/$f" | grep -c '^[<>]'))"
   fi
 done
+for f in $(cd "$APP" && find src -type f -name '*.ts' ! -name '*.spec.ts' | sort); do
+  [ -e "base/$f" ] || echo "EXTRA   $f"
+done
+echo "compare done"
