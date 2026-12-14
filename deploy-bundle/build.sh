@@ -20,7 +20,7 @@ echo "node $(node -v)"
 node_modules/.bin/tsc -p tsconfig.build.json --outDir "$BUILD/dist"
 [ -f "$BUILD/dist/main.js" ] || { echo "unexpected dist layout"; ls "$BUILD/dist" | head; exit 1; }
 # What deploy.sh copies: the changed sources and their compiled output.
-(cd "$BUILD" && diff -rq --strip-trailing-cr "$APP/src" src | sed -n 's#^Files .* and \(src/.*\) differ$#\1#p; s#^Only in \(src[^:]*\): \(.*\)$#\1/\2#p') | sort > "$HERE/files.txt"
+(cd "$BUILD" && find src -type f | sort | while read -r f; do cmp -s "$f" "$APP/$f" || echo "$f"; done) > "$HERE/files.txt"
 for f in $(cat "$HERE/files.txt"); do
   b="dist/${f#src/}"; b="${b%.ts}"
   for ext in .js .js.map .d.ts; do if [ -f "$BUILD/$b$ext" ]; then echo "$b$ext"; fi; done
