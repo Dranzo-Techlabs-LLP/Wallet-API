@@ -23,6 +23,6 @@ node_modules/.bin/tsc -p tsconfig.build.json --outDir "$BUILD/dist"
 (cd "$BUILD" && diff -rq --strip-trailing-cr "$APP/src" src | sed -n 's#^Files .* and \(src/.*\) differ$#\1#p; s#^Only in \(src[^:]*\): \(.*\)$#\1/\2#p') | sort > "$HERE/files.txt"
 for f in $(cat "$HERE/files.txt"); do
   b="dist/${f#src/}"; b="${b%.ts}"
-  for ext in .js .js.map .d.ts; do [ -f "$BUILD/$b$ext" ] && echo "$b$ext"; done
+  for ext in .js .js.map .d.ts; do if [ -f "$BUILD/$b$ext" ]; then echo "$b$ext"; fi; done
 done >> "$HERE/files.txt"
 echo "BUILD OK, files to deploy:"; cat "$HERE/files.txt"
